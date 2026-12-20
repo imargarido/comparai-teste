@@ -32,8 +32,30 @@ const ago = (d) => (d === 0 ? "hoje" : d === 1 ? "ontem" : `há ${d} dias`);
 const dlbl = (iso) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
 const fresh = (iso) => { const d = days(iso); return `<span class="fresh ${d <= 2 ? "f-new" : d <= 7 ? "f-mid" : "f-old"}"><i></i>${ago(d)} · ${dlbl(iso)}</span>`; };
 const initials = (n) => String(n).split(" ").filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "M";
+// mesmo nome em mais de um endereço? mostra o bairro junto
+const nomeRepetido = (nome) => S.mercados.filter((m) => m.nome === nome).length > 1;
+const mkLbl = (nome, bairro) => esc(nome) + (bairro && nomeRepetido(nome) ? ` · ${esc(bairro)}` : "");
 const COLORS = ["#DC3220", "#F08A00", "#178A4C", "#1F5FBF", "#7A3FB0", "#C2185B", "#00838F"];
 const color = (s) => COLORS[[...String(s)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+const svg = (p, n = 20, w = 2.2) => `<svg class="i" width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ic = {
+  edit: (n) => svg('<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>', n),
+  link: (n) => svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>', n),
+  camera: (n) => svg('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>', n),
+  image: (n) => svg('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 9"/>', n),
+  sun: (n) => svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>', n),
+  receipt: (n) => svg('<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>', n),
+  phone: (n) => svg('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18h2"/>', n),
+  info: (n) => svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', n),
+  lock: (n) => svg('<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>', n),
+  tag: (n) => svg('<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.4"/>', n),
+  share: (n) => svg('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/>', n),
+  spark: (n) => svg('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>', n),
+  more: (n) => svg('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>', n, 2.6),
+  merge: (n) => svg('<path d="M5 4v3a5 5 0 0 0 5 5h4a5 5 0 0 0 5-5V4"/><path d="M12 12v8"/><path d="m8.5 16.5 3.5 3.5 3.5-3.5"/>', n),
+  clip: (n) => svg('<rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h4"/>', n),
+  basket: (n) => svg('<path d="M3 10h18l-2 10H5z"/><path d="m8 10 3-6M16 10l-3-6"/>', n),
+};
 const I = {
   search: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
   pin: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>',
@@ -44,7 +66,7 @@ const I = {
 /* ================= ESTADO ================= */
 const S = {
   tab: "home", cidade: ls.get("cidade", null), q: "",
-  f: { bairros: [], cats: [], mks: [], dias: 0, sort: "price" },
+  f: { bairros: [], cats: [], mks: [], dias: 0, sort: "price", comp: false },
   list: ls.get("lista", {}), // { descricao_norm: qtd }
   mercados: [], stats: null, recentes: [], resumo: [],
   envio: { step: "inicio", url: null, texto: "", nota: null, erro: null, salvo: null },
@@ -76,7 +98,8 @@ async function buscar() {
   if (error) throw error;
   const g = new Map();
   (data || []).forEach((r) => { if (!g.has(r.descricao_norm)) g.set(r.descricao_norm, []); g.get(r.descricao_norm).push(r); });
-  const res = [...g.entries()].map(([k, o]) => ({ k, o: o.sort((a, b) => a.preco_unit - b.preco_unit) }));
+  let res = [...g.entries()].map(([k, o]) => ({ k, o: o.sort((a, b) => a.preco_unit - b.preco_unit) }));
+  if (S.f.comp) res = res.filter((r) => new Set(r.o.map((x) => x.cnpj)).size > 1);
   const s = S.f.sort;
   res.sort((a, b) => s === "price" ? a.o[0].preco_unit - b.o[0].preco_unit
     : s === "save" ? (b.o.at(-1).preco_unit - b.o[0].preco_unit) - (a.o.at(-1).preco_unit - a.o[0].preco_unit) || b.o.length - a.o.length
@@ -96,12 +119,12 @@ function pcard(r) {
     <div class="em">${cat(b.categoria).em}</div>
     <div class="info">
       <div class="nm">${nice(b.descricao)}</div>
-      <div class="best"><span class="price">${fmt(b.preco_unit)}</span><span class="unit-s">${unid(b.unidade)}</span><span class="where">no ${esc(b.mercado)}</span></div>
-      <div class="range">${r.o.length > 1 ? `${r.o.length} mercados · até ${fmt(w.preco_unit)}` : "1 mercado por enquanto"} ${sv >= 0.1 ? `<span class="save">economize ${fmt(sv)}</span>` : ""}</div>
+      <div class="best"><span class="price">${fmt(b.preco_unit)}</span><span class="unit-s">${unid(b.unidade)}</span><span class="where">no ${mkLbl(b.mercado, b.bairro)}</span></div>
+      <div class="range">${r.o.length > 1 ? `<span class="cmp">${r.o.length} mercados</span> até ${fmt(w.preco_unit)}` : `<span class="solo">Só 1 mercado até agora</span>`} ${sv >= 0.1 ? `<span class="save">economize ${fmt(sv)}</span>` : ""}</div>
       <div class="range">${fresh(b.emitida_em)}</div>
     </div><span class="chev">›</span></button>`;
 }
-const emptyBase = (titulo, txt) => `<div class="empty"><div class="em">🧾</div><h3>${titulo}</h3><p>${txt}</p>
+const emptyBase = (titulo, txt) => `<div class="empty"><div class="em">${ic.receipt(34)}</div><h3>${titulo}</h3><p>${txt}</p>
   <div style="margin-top:16px"><button class="btn btn-red" data-act="tab" data-v="send">Enviar uma nota</button></div></div>`;
 
 /* ================= TELAS ================= */
@@ -125,19 +148,18 @@ function vHome() {
     <div class="cats">${CATS.filter((c) => c.id !== "outros").map((c) => `<button class="cat" data-act="goCat" data-v="${c.id}"><span class="em">${c.em}</span>${c.short || c.nm}</button>`).join("")}</div>
   </section>
   ${S.recentes.length ? `<section class="sec"><div class="sec-h"><h2>Notas que acabaram de chegar</h2></div>
-    <div class="feed">${S.recentes.slice(0, 6).map((r) => `<div class="feed-row"><span class="pulse"></span><div><b>${esc(r.mercado)}</b> · ${r.qtd_itens} produtos${r.bairro ? `<br><span style="color:var(--muted);font-size:12px">${esc(r.bairro)}, ${esc(r.cidade || "")}</span>` : ""}</div><span class="t">${ago(days(r.enviada_em))}</span></div>`).join("")}</div>
-  </section>` : `<section class="sec"><div class="howto" style="padding:18px;text-align:center"><div style="font-size:40px">🌱</div><h3 style="font-family:var(--head);margin:6px 0 4px">A base está começando</h3><p style="color:var(--muted);font-size:13.5px">Você está entre os primeiros testadores. Envie as notas das suas compras e veja os preços aparecerem aqui.</p></div></section>`}
-  ${S.sugestoes?.length ? `<section class="sec"><div class="sec-h"><h2>Ajude a organizar 🔎</h2><span style="font-size:12px;color:var(--muted)">${S.sugestoes.length} sugest${S.sugestoes.length > 1 ? "ões" : "ão"}</span></div>
-    <p class="uni-sub" style="margin-top:-6px">A IA achou produtos que parecem ser o mesmo com nomes diferentes.</p>
-    <div class="list" style="padding:0">${S.sugestoes.slice(0, S.verTodasSug ? 30 : 3).map(sugCard).join("")}</div>
-    ${S.sugestoes.length > 3 && !S.verTodasSug ? `<button class="link" style="display:block;margin:10px auto 0" data-act="verSug">Ver todas</button>` : ""}
-  </section>` : ""}
+    <div class="feed">${S.recentes.slice(0, 6).map((r) => `<div class="feed-row"><span class="${Date.now() - new Date(r.enviada_em).getTime() < 864e5 ? "pulse" : "dot-st"}"></span><div><b>${esc(r.mercado)}</b> · ${r.qtd_itens} produtos${r.bairro ? `<br><span style="color:var(--muted);font-size:12px">${esc(r.bairro)}, ${esc(r.cidade || "")}</span>` : ""}</div><span class="t">${ago(days(r.enviada_em))}</span></div>`).join("")}</div>
+  </section>` : `<section class="sec"><div class="howto" style="padding:18px;text-align:center"><div class="empty" style="padding:0"><div class="em">${ic.receipt(34)}</div></div><h3 style="font-family:var(--head);margin:6px 0 4px">A base está começando</h3><p style="color:var(--muted);font-size:14px">Você está entre os primeiros testadores. Envie as notas das suas compras e veja os preços aparecerem aqui.</p></div></section>`}
+  ${S.sugestoes?.length ? `<section class="sec"><button class="sug-banner" data-act="verSug">
+    <span class="ic">${ic.spark(22)}</span>
+    <span><b>${S.sugestoes.length} produto${S.sugestoes.length > 1 ? "s" : ""} para revisar</b><small>A IA achou nomes diferentes que parecem ser o mesmo produto</small></span>
+    <span class="chev">›</span></button></section>` : ""}
   ${nmerc.length ? `<section class="sec"><div class="sec-h"><h2>Mercados com mais preços</h2><button class="link" data-act="tab" data-v="markets">Ver todos</button></div>
     <div class="hscroll">${nmerc.map((m) => `<button class="mk-mini" data-act="goMarket" data-v="${m.cnpj}">
       <div class="av" style="background:${color(m.cnpj)}">${initials(m.nome)}</div><div class="nm">${esc(m.nome)}</div>
       <div class="meta">${esc(m.bairro || m.cidade || "")} · ${m.produtos} produtos</div></button>`).join("")}</div></section>` : ""}
   <section class="sec"><div class="share-card">
-    <div style="font-size:38px">📣</div>
+    <div class="ic">${ic.share(26)}</div>
     <h3>Chame amigos e parentes</h3>
     <p>Quanto mais gente enviando notas, mais mercados e preços na sua região, e melhor a comparação pra todo mundo.</p>
     <a class="btn btn-wa btn-block" href="https://wa.me/?text=${encodeURIComponent("Estou usando o comparAI pra comparar preços de supermercado perto de casa. Entra aí e envia as notas das suas compras também: " + location.origin + location.pathname + (ls.get("convite", "") ? "?c=" + ls.get("convite", "") : ""))}" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
@@ -150,7 +172,7 @@ function vSearch() {
   const chips = [];
   S.f.cats.forEach((c) => chips.push(`<button class="chip filter" data-act="rmF" data-k="cats" data-v="${c}">${cat(c).em} ${cat(c).short || cat(c).nm}<span class="x">×</span></button>`));
   S.f.bairros.forEach((b) => chips.push(`<button class="chip filter" data-act="rmF" data-k="bairros" data-v="${esc(b)}">${esc(b)}<span class="x">×</span></button>`));
-  S.f.mks.forEach((m) => chips.push(`<button class="chip filter" data-act="rmF" data-k="mks" data-v="${m}">${esc(S.mercados.find((x) => x.cnpj === m)?.nome || "Mercado")}<span class="x">×</span></button>`));
+  S.f.mks.forEach((m) => chips.push(`<button class="chip filter" data-act="rmF" data-k="mks" data-v="${m}">${(() => { const x = S.mercados.find((y) => y.cnpj === m); return x ? mkLbl(x.nome, x.bairro) : "Mercado"; })()}<span class="x">×</span></button>`));
   if (S.f.dias) chips.push(`<button class="chip filter" data-act="rmF" data-k="dias">Até ${S.f.dias} dias<span class="x">×</span></button>`);
   return `
   <header class="top slim">
@@ -160,6 +182,7 @@ function vSearch() {
   </header>
   <div class="chipbar">
     <button class="chip ${n ? "on" : ""}" data-act="openFilters">${I.filter} Filtros ${n ? `<span class="n">${n}</span>` : ""}</button>
+    <button class="chip cmp-chip ${S.f.comp ? "on" : ""}" data-act="tglComp" aria-pressed="${S.f.comp}">Com comparação</button>
     ${chips.join("")}
     ${!n ? CATS.map((c) => `<button class="chip" data-act="goCat" data-v="${c.id}">${c.em} ${c.short || c.nm}</button>`).join("") : ""}
   </div>
@@ -175,8 +198,8 @@ async function renderResults() {
     const sortLbl = { price: "Menor preço", save: "Maior economia", recent: "Mais recentes", az: "A–Z" }[S.f.sort];
     box.innerHTML = `<div class="result-meta"><span><b>${res.length}</b> produto${res.length !== 1 ? "s" : ""}${S.cidade ? ` em ${esc(S.cidade)}` : ""}</span><button class="sort-btn" data-act="openSort">${sortLbl} ▾</button></div>
       ${res.length ? `<div class="list">${res.map(pcard).join("")}</div>` :
-        (S.q || S.f.cats.length || S.f.bairros.length || S.f.mks.length || S.f.dias)
-          ? `<div class="empty"><div class="em">🔎</div><h3>Nada encontrado</h3><p>Tente uma palavra mais curta (ex.: "arroz" em vez de "arroz tipo 1") ou tire alguns filtros.</p><div style="margin-top:14px"><button class="btn btn-ghost" data-act="clearAll">Limpar filtros</button></div></div>`
+        (S.q || S.f.cats.length || S.f.bairros.length || S.f.mks.length || S.f.dias || S.f.comp)
+          ? `<div class="empty"><div class="em">${I.search}</div><h3>Nada encontrado</h3><p>${S.f.comp ? "Ainda não há esse produto em mais de um mercado. Desligue \"Com comparação\" para ver tudo." : `Tente uma palavra mais curta (ex.: "arroz" em vez de "arroz tipo 1") ou tire alguns filtros.`}</p><div style="margin-top:14px"><button class="btn btn-ghost" data-act="clearAll">Limpar filtros</button></div></div>`
           : emptyBase("Ainda não há preços", "Assim que alguém enviar uma nota, os preços aparecem aqui.")}
       <p class="proto">Mostrando o preço mais recente de cada produto em cada mercado. Por enquanto, o mesmo produto pode aparecer com nomes diferentes em mercados diferentes.</p>`;
   } catch (e) {
@@ -200,7 +223,7 @@ function vSend() {
         <label class="mkf">Razão social <small>como vem na nota</small><input class="ed" data-ed="mercado.razao_social" value="${esc(n.mercado.razao_social || "")}" placeholder="Ex.: Sendas Distribuidora S/A"></label>
         <label class="mkf">Endereço<input class="ed" data-ed="mercado.endereco" value="${esc(n.mercado.endereco || "")}" placeholder="Rua e número"></label>
         <div class="ed-row"><label class="mkf">Bairro<input class="ed" data-ed="mercado.bairro" value="${esc(n.mercado.bairro || "")}" placeholder="Bairro"></label><label class="mkf">Cidade<input class="ed" data-ed="mercado.cidade" value="${esc(n.mercado.cidade || "")}" placeholder="Cidade"></label></div>
-        ${!n.mercado.conhecido ? `<div class="mk-hint">💡 Mercado novo: confira o nome fantasia (o nome que todo mundo conhece), o bairro e a cidade.</div>` : ""}
+        ${!n.mercado.conhecido ? `<div class="mk-hint">${ic.info(14)} Mercado novo: confira o nome fantasia (o nome que todo mundo conhece), o bairro e a cidade.</div>` : ""}
         <div class="c" style="margin-top:6px">${n.mercado.cnpj?.length === 14 ? `CNPJ ${n.mercado.cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5")}` : `<span style="color:var(--red)">CNPJ não lido</span>`}</div>
       </div>
       <hr><div class="c">${n.emitida_em ? "Nota de " + new Date(n.emitida_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "Data não lida (vamos usar hoje)"}</div><hr>
@@ -211,8 +234,8 @@ function vSend() {
           <span class="unit">Vai para a base: R$ <input class="ed ed-num" inputmode="decimal" data-ed="itens.${i}.preco_unit" value="${String(it.preco_unit.toFixed(2)).replace(".", ",")}">${unid(it.unidade)}</span></div>
         <div style="text-align:right"><div class="v">${fmt(it.total)}</div><button class="rm" data-act="rmItem" data-v="${i}" aria-label="Remover">✕</button></div></div>`).join("")}
       <hr><div class="ritem"><b>TOTAL</b><b>${fmt(tot)}</b></div>
-      <div class="privacy" style="background:var(--yellow-soft);color:#6B4D00">🏷️ Só o preço unitário entra na comparação. Quantidade e total da sua compra ficam de fora.</div>
-      <div class="privacy">🔒 Seus dados pessoais (como CPF) não são salvos.</div>
+      <div class="privacy" style="background:var(--yellow-soft);color:#6B4D00">${ic.tag(16)} Só o preço unitário entra na comparação. Quantidade e total da sua compra ficam de fora.</div>
+      <div class="privacy">${ic.lock(16)} Seus dados pessoais (como CPF) não são salvos.</div>
     </div>
     ${err}
     <div style="padding:20px 16px 0;display:flex;gap:10px">
@@ -238,18 +261,16 @@ function vSend() {
     ${err}
     <section class="sec">
       ${fotos.length ? `<div class="thumbs">${fotos.map((f, i) => `<div class="th"><img src="${f}" alt="Parte ${i + 1} da nota"><button data-act="rmFoto" data-v="${i}" aria-label="Remover foto">✕</button><span>${i + 1}</span></div>`).join("")}
-          ${fotos.length < 4 ? `<label class="th add"><input type="file" accept="image/*" capture="environment" class="fotoIn" hidden><b>📸</b>Tirar outra</label>
-            <label class="th add"><input type="file" accept="image/*" multiple class="fotoIn" hidden><b>🖼️</b>Da galeria</label>` : ""}</div>
+          ${fotos.length < 4 ? `<label class="th add"><input type="file" accept="image/*" capture="environment" class="fotoIn" hidden>${ic.camera(26)}Tirar outra</label>
+            <label class="th add"><input type="file" accept="image/*" multiple class="fotoIn" hidden>${ic.image(26)}Da galeria</label>` : ""}</div>
         <p class="proto" style="margin:8px 0 0">Nota comprida? Use mais de uma foto, de cima para baixo (até 4).</p>
         <button class="btn btn-red btn-block" style="margin-top:14px" data-act="lerFoto">Ler a nota</button>`
       : `<label class="photo-cta"><input type="file" accept="image/*" capture="environment" class="fotoIn" hidden>
-          <span class="ic">📸</span><b>Tirar foto da nota</b><small>abre a câmera</small></label>
-        <label class="gal-cta"><input type="file" accept="image/*" multiple class="fotoIn" hidden>🖼️ Escolher da galeria</label>
-        <div class="tips"><div>💡 Boa luz</div><div>📄 Nota esticada</div><div>📱 Celular reto</div></div>`}
+          <span class="ic">${ic.camera(38)}</span><b>Tirar foto da nota</b><small>abre a câmera</small></label>
+        <label class="gal-cta"><input type="file" accept="image/*" multiple class="fotoIn" hidden>${ic.image(20)} Escolher da galeria</label>
+        <div class="tips"><div>${ic.sun(20)}Boa luz</div><div>${ic.receipt(20)}Nota esticada</div><div>${ic.phone(20)}Celular reto</div></div>`}
     </section>
-    <section class="sec"><div class="howto" style="padding:13px 15px"><h4 style="font-size:13.5px">📝 Depois da leitura, confira o mercado</h4>
-      <p style="font-size:12.5px;color:var(--muted);margin-top:3px">A nota traz a razão social (ex.: "Sendas Distribuidora S/A"). Confira o <b>nome fantasia</b>, que é o nome que todo mundo conhece e o que aparece no app (ex.: "Assaí"), e confirme bairro e cidade: é isso que coloca o mercado certinho na busca por região.</p></div></section>
-    ${!convite ? `<section class="sec"><div class="howto" style="padding:14px"><h4 style="font-size:14px">Falta o código de convite</h4><p style="font-size:12.5px;color:var(--muted)">É só uma vez. Digite o código que veio junto com o link do app (ex.: feira-abc123).</p>
+    ${!convite ? `<section class="sec"><div class="howto" style="padding:14px"><h4 style="font-size:14px">Falta o código de convite</h4><p style="font-size:13px;color:var(--muted)">É só uma vez. Digite o código que veio junto com o link do app (ex.: feira-abc123).</p>
       <div class="code-in"><input id="convite" placeholder="ex.: feira-abc123" autocapitalize="off"><button class="btn btn-ghost btn-sm" data-act="saveCode">Salvar</button></div></div></section>` : ""}
     <section class="sec"><details class="alt" ${E.modo === "texto" ? "open" : ""}><summary>Prefere colar o texto da nota da Sefaz?</summary>
       <div class="howto" style="margin-top:10px">
@@ -257,18 +278,18 @@ function vSend() {
           <div class="act">${E.url ? `<a class="btn btn-red btn-sm" href="${esc(E.url)}" target="_blank" rel="noopener">Abrir nota na Sefaz ↗</a>` : `<button class="btn btn-ghost btn-sm" data-act="scanStart">Ler QR Code aqui</button>`}</div></div></div>
         <div class="st"><b class="n">2</b><div><h4>Copie a página inteira</h4><p>Toque e segure no texto, <b>Selecionar tudo</b> e <b>Copiar</b>.</p></div></div>
         <div class="st"><b class="n">3</b><div style="flex:1"><h4>Cole aqui</h4>
-          <div class="act" style="margin-bottom:8px"><button class="btn btn-yellow btn-sm" data-act="pasteClip">📋 Colar</button></div>
+          <div class="act" style="margin-bottom:8px"><button class="btn btn-yellow btn-sm" data-act="pasteClip">${ic.clip(18)} Colar</button></div>
           <textarea class="paste" id="paste" placeholder="Ou toque aqui e cole o texto">${esc(E.texto || "")}</textarea>
           <button class="btn btn-red btn-block btn-sm" style="margin-top:10px" data-act="sendPreview" ${E.loading ? "disabled" : ""}>${E.loading ? "Lendo…" : "Ler o texto"}</button></div></div>
       </div></details></section>
-    <p class="proto">🔒 O app guarda só o mercado, os produtos, o preço unitário e a data. Nada de CPF ou dados pessoais. A foto não fica salva.</p>`;
+    <p class="proto">O app guarda só o mercado, os produtos, o preço unitário e a data. Nada de CPF ou dados pessoais. A foto não fica salva.</p>`;
 }
 
 async function vListHtml() {
   const ks = Object.keys(S.list);
   if (!ks.length) return `
     <header class="top slim"><div class="page-title">Minha lista</div><div class="page-sub">Descubra onde a compra inteira sai mais barata</div></header>
-    <div class="empty"><div class="em">📝</div><h3>Sua lista está vazia</h3><p>Na busca, abra um produto e toque em "Adicionar à lista". O app soma tudo e compara os mercados.</p>
+    <div class="empty"><div class="em">${ic.basket(34)}</div><h3>Sua lista está vazia</h3><p>Na busca, abra um produto e toque em "Adicionar à lista". O app soma tudo e compara os mercados.</p>
     <div style="margin-top:16px"><button class="btn btn-red" data-act="goSearch">Buscar produtos</button></div></div>`;
   let q = sb.from("ultimos_precos").select("*").in("descricao_norm", ks);
   if (S.cidade) q = q.eq("cidade", S.cidade);
@@ -287,7 +308,7 @@ async function vListHtml() {
   return `
   <header class="top slim"><div class="page-title">Minha lista</div><div class="page-sub">${ks.length} produto${ks.length > 1 ? "s" : ""} · ${ms.length} mercado${ms.length !== 1 ? "s" : ""} com preço</div></header>
   <section class="sec"><div class="compare">
-    ${best ? `<div class="winner"><div class="lbl">🏆 Mais barato para a sua lista</div><div class="nm">${esc(best.nome)}</div><div class="tot">${fmt(best.tot)}</div>
+    ${best ? `<div class="winner"><div class="lbl">Mais barato para a sua lista</div><div class="nm">${esc(best.nome)}</div><div class="tot">${fmt(best.tot)}</div>
       ${worst && worst !== best ? `<p>Você economiza ${fmt(worst.tot - best.tot)} em relação ao mais caro.</p>` : ""}</div>`
       : `<div class="winner" style="background:var(--yellow-soft)"><div class="lbl" style="color:#6B4D00">Nenhum mercado tem todos os itens ainda</div><p>Com mais notas enviadas, a comparação fica completa.</p></div>`}
     ${ms.slice(0, 6).map((x) => `<div class="bar-row ${x === best ? "best" : ""}"><div class="l"><span>${esc(x.nome)}</span><span>${x.miss.length === ks.length ? "—" : fmt(x.tot) + (x.miss.length ? " *" : "")}</span></div>
@@ -305,19 +326,19 @@ function vMarkets() {
   const ms = S.resumo.filter((m) => !S.cidade || m.cidade === S.cidade).sort((a, b) => new Date(b.ultima_nota || 0) - new Date(a.ultima_nota || 0));
   return `
   <header class="top slim"><div class="brand"><div class="page-title">Mercados</div>${locChip()}</div><div class="page-sub">${ms.length} mercado${ms.length !== 1 ? "s" : ""} com preços enviados</div></header>
-  ${ms.length ? `<div class="list" style="padding-top:16px">${ms.map((m) => `
-    <button class="mcard fade" data-act="goMarket" data-v="${m.cnpj}">
+  ${ms.length ? `<div class="list" style="padding-top:16px">${ms.map((m) => `<div class="mwrap fade">
+    <button class="mcard" data-act="goMarket" data-v="${m.cnpj}">
       <div class="av" style="background:${color(m.cnpj)}">${initials(m.nome)}</div>
-      <div style="flex:1;min-width:0"><div class="nm">${esc(m.nome)}</div><div class="meta">${esc([m.bairro, m.cidade].filter(Boolean).join(", "))}</div>
+      <div style="flex:1;min-width:0"><div class="nm">${esc(m.nome)}</div><div class="meta">${esc([m.bairro || (m.cnpj.length !== 14 ? "Endereço não informado" : ""), m.cidade].filter(Boolean).join(", "))}</div>
         <div class="tags"><span class="tag">${m.produtos} produtos</span>${m.ultima_nota ? `<span class="tag ${days(m.ultima_nota) <= 3 ? "g" : ""}">última nota ${ago(days(m.ultima_nota))}</span>` : ""}</div>
-      </div><span class="chev">›</span></button>
-    <button class="edit-mk" data-act="editMk" data-v="${m.cnpj}">✏️ Editar dados do mercado</button>`).join("")}</div>` : emptyBase("Nenhum mercado ainda", "Os mercados aparecem aqui quando alguém envia a primeira nota de cada um.")}`;
+      </div></button>
+    <button class="mk-more" data-act="mkMenu" data-v="${m.cnpj}" aria-label="Opções do ${esc(m.nome)}">${ic.more(22)}</button></div>`).join("")}</div>` : emptyBase("Nenhum mercado ainda", "Os mercados aparecem aqui quando alguém envia a primeira nota de cada um.")}`;
 }
 
 /* ================= PRODUTO ================= */
 async function openProd(k) {
   const el = document.getElementById("over");
-  S.prodOpen = k; el.innerHTML = `<div class="over-top"><button class="icon-btn" data-act="closeProd">‹</button></div><div style="padding:16px">${skel(3)}</div>`;
+  S.prodOpen = k; el.innerHTML = `<div class="over-top"><button class="icon-btn" data-act="closeProd" aria-label="Voltar">‹</button></div><div style="padding:16px">${skel(3)}</div>`;
   el.scrollTop = 0; requestAnimationFrame(() => el.classList.add("show"));
   let q = sb.from("ultimos_precos").select("*").eq("descricao_norm", k).order("preco_unit");
   if (S.cidade) q = q.eq("cidade", S.cidade);
@@ -326,7 +347,7 @@ async function openProd(k) {
   ]);
   if (S.prodOpen !== k) return;
   const b = (o || [])[0], w = (o || []).at(-1); const qn = S.list[k] || 0;
-  if (!b) { el.innerHTML = `<div class="over-top"><button class="icon-btn" data-act="closeProd">‹</button></div><div class="empty"><h3>Sem preço nessa cidade</h3></div>`; return; }
+  if (!b) { el.innerHTML = `<div class="over-top"><button class="icon-btn" data-act="closeProd" aria-label="Voltar">‹</button></div><div class="empty"><h3>Sem preço nessa cidade</h3></div>`; return; }
   let chart = "";
   if ((h || []).length >= 2) {
     const vals = h.map((x) => +x.preco_unit), mn = Math.min(...vals) * 0.97, mx = Math.max(...vals) * 1.03 || 1;
@@ -338,23 +359,24 @@ async function openProd(k) {
   }
   el.innerHTML = `
     <div class="over-top">
-      <div style="display:flex;justify-content:space-between"><button class="icon-btn" data-act="closeProd">‹</button><span class="loc" style="background:rgba(255,255,255,.7);color:var(--ink)">${cat(b.categoria).em} ${cat(b.categoria).nm}</span></div>
+      <div style="display:flex;justify-content:space-between"><button class="icon-btn" data-act="closeProd" aria-label="Voltar">‹</button><span class="loc" style="background:rgba(255,255,255,.7);color:var(--ink)">${cat(b.categoria).em} ${cat(b.categoria).nm}</span></div>
       <div class="prod-hero"><div class="em">${cat(b.categoria).em}</div><div><h1>${nice(b.descricao)}</h1><p>Preço por ${unid(b.unidade).slice(1)}${b.descricao_original && b.descricao_original !== b.descricao ? ` · na nota: ${esc(b.descricao_original)}` : ""}</p></div></div>
     </div>
     <div class="bestcard"><div class="lbl">Menor preço${S.cidade ? ` em ${esc(S.cidade)}` : ""}</div><div class="big">${fmt(b.preco_unit)}<span style="font-size:16px;opacity:.8">${unid(b.unidade)}</span></div><div class="at">no ${esc(b.mercado)}${b.bairro ? ` · ${esc(b.bairro)}` : ""}</div>
-      <div class="row2"><div>Mais caro<b>${fmt(w.preco_unit)}</b></div><div>Diferença<b>${fmt(w.preco_unit - b.preco_unit)}</b></div><div>Nota de<b>${dlbl(b.emitida_em)}</b></div></div></div>
+      ${o.length > 1 ? `<div class="row2"><div>Mais caro<b>${fmt(w.preco_unit)}</b></div><div>Diferença<b>${fmt(w.preco_unit - b.preco_unit)}</b></div><div>Nota de<b>${dlbl(b.emitida_em)}</b></div></div>`
+        : `<div class="only">Só um mercado tem esse preço até agora (nota de <b>${dlbl(b.emitida_em)}</b>). Viu esse produto em outro lugar? Envie a nota para comparar.</div>`}</div>
     ${chart}
     <section class="sec"><div class="sec-h"><h2>Preço por mercado</h2><span style="font-size:12px;color:var(--muted)">${o.length} mercado${o.length > 1 ? "s" : ""}</span></div>
       <div class="list" style="padding:0">${o.map((x, i) => `
         <div class="offer ${i === 0 ? "top1" : ""}"><span class="rank">${i + 1}</span>
-          <div style="min-width:0"><div class="nm">${esc(x.mercado)}</div><div class="meta">${esc([x.bairro, x.cidade].filter(Boolean).join(", "))}</div><div>${fresh(x.emitida_em)}</div></div>
+          <div style="min-width:0"><div class="nm">${mkLbl(x.mercado, x.bairro)}</div><div class="meta">${esc([x.bairro, x.cidade].filter(Boolean).join(", "))}</div><div>${fresh(x.emitida_em)}</div></div>
           <div class="pr"><b>${fmt(x.preco_unit)}</b><small>${i === 0 ? "mais barato" : "+ " + fmt(x.preco_unit - b.preco_unit)}</small></div></div>`).join("")}
       </div>
       <p class="proto">Só aparecem mercados onde o produto veio com esse mesmo nome na nota.</p>
-      ${(S.sugestoes || []).filter((s) => s.a === k || s.b === k).map((s) => `<div class="sug" style="margin-top:14px"><div class="sug-nome">🔎 A IA acha que este pode ser o mesmo produto que <b>${nice(s.a === k ? s.b : s.a)}</b></div>
+      ${(S.sugestoes || []).filter((s) => s.a === k || s.b === k).map((s) => `<div class="sug" style="margin-top:14px"><div class="sug-nome">${ic.spark(14)} A IA acha que este pode ser o mesmo produto que <b>${nice(s.a === k ? s.b : s.a)}</b></div>
         <div class="sug-act"><button class="btn btn-ghost btn-sm" data-act="sugNao" data-v="${s.id}">Não são iguais</button><button class="btn btn-red btn-sm" data-act="sugSim" data-v="${s.id}">Unificar</button></div></div>`).join("")}
-      <div class="uni-row"><button class="uni-btn" data-act="renOpen" data-v="${esc(k)}">✏️ Nome errado ou incompleto? <b>Corrigir</b></button>
-      <button class="uni-btn" data-act="uniOpen" data-v="${esc(k)}">🔗 Viu com outro nome? <b>Unificar</b></button></div>
+      <div class="uni-row"><button class="uni-btn" data-act="renOpen" data-v="${esc(k)}">${ic.edit(16)} Nome errado? <b>Corrigir</b></button>
+      <button class="uni-btn" data-act="uniOpen" data-v="${esc(k)}">${ic.link(16)} Outro nome? <b>Unificar</b></button></div>
     </section>
     <div class="addbar">${qn ? `<div class="stepper"><button data-act="dec" data-v="${esc(k)}">−</button><span>${qn}</span><button data-act="inc" data-v="${esc(k)}">+</button></div><button class="btn btn-yellow" style="flex:1" data-act="tab" data-v="list">Ver minha lista</button>`
       : `<button class="btn btn-red btn-block" data-act="inc" data-v="${esc(k)}">+ Adicionar à lista</button>`}</div>`;
@@ -408,11 +430,11 @@ function renderSheet() {
     const mks = S.mercados.filter((m) => (!S.cidade || m.cidade === S.cidade) && (!S.f.bairros.length || S.f.bairros.includes(m.bairro)));
     el.innerHTML = `<div class="grab"></div><div class="sheet-h"><h3>Filtros</h3><button class="link" data-act="clearAll">Limpar tudo</button></div>
     <div class="sheet-body">
-      <div class="fgroup"><h4>Cidade</h4><div class="wrap"><button class="opt ${!S.cidade ? "on" : ""}" data-act="setCity" data-v="">Todas</button>${cidades().map((c) => `<button class="opt ${c === S.cidade ? "on" : ""}" data-act="setCity" data-v="${esc(c)}">📍 ${esc(c)}</button>`).join("")}</div></div>
+      <div class="fgroup"><h4>Cidade</h4><div class="wrap"><button class="opt ${!S.cidade ? "on" : ""}" data-act="setCity" data-v="">Todas</button>${cidades().map((c) => `<button class="opt ${c === S.cidade ? "on" : ""}" data-act="setCity" data-v="${esc(c)}">${I.pin} ${esc(c)}</button>`).join("")}</div></div>
       ${bs.length ? `<div class="fgroup"><h4>Bairro ${S.f.bairros.length ? `<small>${S.f.bairros.length} selecionado${S.f.bairros.length > 1 ? "s" : ""}</small>` : ""}</h4><div class="wrap">${bs.map((b) => `<button class="opt ${S.f.bairros.includes(b) ? "on" : ""}" data-act="tgl" data-k="bairros" data-v="${esc(b)}">${esc(b)}</button>`).join("")}</div></div>` : ""}
       <div class="fgroup"><h4>Tipo de produto</h4><div class="wrap">${CATS.map((c) => `<button class="opt ${S.f.cats.includes(c.id) ? "on" : ""}" data-act="tgl" data-k="cats" data-v="${c.id}">${c.em} ${c.nm}</button>`).join("")}</div></div>
       ${mks.length ? `<div class="fgroup"><h4>Mercados ${S.f.mks.length ? `<small>${S.f.mks.length} selecionado${S.f.mks.length > 1 ? "s" : ""}</small>` : ""}</h4>
-        ${mks.map((m) => `<button class="mrow ${S.f.mks.includes(m.cnpj) ? "on" : ""}" data-act="tgl" data-k="mks" data-v="${m.cnpj}"><span class="box">✓</span><div><div class="nm">${esc(m.nome)}</div><div class="meta">${esc([m.bairro, m.cidade].filter(Boolean).join(", "))}</div></div></button>`).join("")}</div>` : ""}
+        ${mks.map((m) => `<button class="mrow ${S.f.mks.includes(m.cnpj) ? "on" : ""}" data-act="tgl" data-k="mks" data-v="${m.cnpj}"><span class="box">✓</span><div><div class="nm">${mkLbl(m.nome, m.bairro)}</div><div class="meta">${esc([m.bairro, m.cidade].filter(Boolean).join(", "))}</div></div></button>`).join("")}</div>` : ""}
       <div class="fgroup"><h4>Preço informado nos últimos</h4><div class="seg">${[[0, "Qualquer"], [3, "3 dias"], [7, "7 dias"], [30, "30 dias"]].map(([v, l]) => `<button class="${S.f.dias === v ? "on" : ""}" data-act="setDias" data-v="${v}">${l}</button>`).join("")}</div></div>
     </div>
     <div class="sheet-foot"><button class="btn btn-red btn-block" data-act="applyFilters">Ver resultados</button></div>`;
@@ -465,6 +487,38 @@ function renderSheet() {
     </div></div>
     <div class="sheet-foot"><button class="btn btn-ghost" data-act="closeSheet">Cancelar</button><button class="btn btn-red" style="flex:1" data-act="saveMk">Salvar</button></div>`;
   }
+  if (k === "sugs") {
+    el.innerHTML = `<div class="grab"></div><div class="sheet-h"><h3>Produtos para revisar</h3></div>
+    <div class="sheet-body"><p class="uni-sub">A IA achou nomes diferentes que parecem ser o mesmo produto. Confirmando, os preços passam a aparecer juntos e a comparação fica melhor.</p>
+      ${S.sugestoes?.length ? `<div class="list" style="padding:0 0 16px">${S.sugestoes.map(sugCard).join("")}</div>` : `<p class="proto" style="margin:10px 0 24px">Tudo revisado. Obrigado!</p>`}
+    </div>`;
+  }
+  if (k === "mkMenu") {
+    const m = S.mercados.find((x) => x.cnpj === S.editCnpj) || {};
+    el.innerHTML = `<div class="grab"></div><div class="sheet-h"><h3>${esc(m.nome || "Mercado")}</h3></div>
+    <div class="sheet-body" style="padding-bottom:20px">
+      <p class="uni-sub" style="margin-top:-6px">${esc([m.endereco, m.bairro, m.cidade].filter(Boolean).join(", ") || "Endereço não informado")}</p>
+      <button class="menu-row" data-act="editMk" data-v="${esc(m.cnpj)}"><span class="ic">${ic.edit(20)}</span><span><b>Editar dados</b><small>Nome fantasia, endereço, bairro e cidade</small></span></button>
+      <button class="menu-row" data-act="mergeOpen"><span class="ic">${ic.merge(20)}</span><span><b>Unificar com outro mercado</b><small>Quando é a mesma loja cadastrada duas vezes</small></span></button>
+    </div>`;
+  }
+  if (k === "merge") {
+    const M = S.merge, de = S.mercados.find((x) => x.cnpj === M.de) || {};
+    const prim = (s) => String(s || "").toLowerCase().split(" ")[0];
+    const outros = S.mercados.filter((x) => x.cnpj !== M.de)
+      .sort((a, b) => (prim(b.nome) === prim(de.nome)) - (prim(a.nome) === prim(de.nome)) || (b.cidade === de.cidade) - (a.cidade === de.cidade) || a.nome.localeCompare(b.nome));
+    const alvo = S.mercados.find((x) => x.cnpj === M.para);
+    el.innerHTML = `<div class="grab"></div><div class="sheet-h"><h3>Unificar mercado</h3></div>
+    <div class="sheet-body">
+      <div class="uni-atual"><small>Este mercado sai</small><b>${esc(de.nome)}</b><div style="font-size:13px;color:#6B4D00">${esc([de.endereco, de.bairro].filter(Boolean).join(", ") || "Endereço não informado")}</div></div>
+      <div class="fgroup" style="padding-top:4px"><h4>Os preços dele vão para</h4>
+        ${outros.map((x) => `<button class="mk-pick ${M.para === x.cnpj ? "on" : ""}" data-act="mergePick" data-v="${esc(x.cnpj)}"><span class="av" style="background:${color(x.cnpj)}">${initials(x.nome)}</span><span style="min-width:0"><span class="nm" style="display:block">${esc(x.nome)}</span><span class="meta">${esc([x.endereco, x.bairro].filter(Boolean).join(", ") || "Endereço não informado")}</span></span><span class="radio"></span></button>`).join("")}
+      </div>
+      ${alvo ? `<div class="warn">Os preços e notas do <b>${esc(de.nome)}</b> passam para o <b>${esc(alvo.nome)}${alvo.bairro ? ` (${esc(alvo.bairro)})` : ""}</b>, e o cadastro antigo é apagado. Faça só se for a mesma loja.</div>` : ""}
+      ${M.erro ? `<div class="err" style="margin:10px 0 0">${esc(M.erro)}</div>` : ""}
+    </div>
+    <div class="sheet-foot"><button class="btn btn-ghost" data-act="closeSheet">Cancelar</button><button class="btn btn-red" style="flex:1" data-act="mergeOk" ${!alvo || M.loading ? "disabled" : ""}>${M.loading ? "Unificando…" : "Unificar mercados"}</button></div>`;
+  }
   if (k === "sort") {
     el.innerHTML = `<div class="grab"></div><div class="sheet-h"><h3>Ordenar por</h3></div><div class="sheet-body">
     ${[["price", "Menor preço", "O item mais barato aparece primeiro"], ["save", "Maior economia", "Onde a diferença entre mercados é maior"], ["recent", "Mais recentes", "Preços de notas mais novas"], ["az", "A–Z", "Ordem alfabética"]].map(([v, l, d]) => `
@@ -473,7 +527,7 @@ function renderSheet() {
   }
   if (k === "city") {
     el.innerHTML = `<div class="grab"></div><div class="sheet-h"><h3>Escolha a cidade</h3></div><div class="sheet-body">
-      <div class="wrap" style="padding-bottom:20px"><button class="opt ${!S.cidade ? "on" : ""}" data-act="pickCity" data-v="">Todas as cidades</button>${cidades().map((c) => `<button class="opt ${c === S.cidade ? "on" : ""}" data-act="pickCity" data-v="${esc(c)}">📍 ${esc(c)}</button>`).join("")}</div>
+      <div class="wrap" style="padding-bottom:20px"><button class="opt ${!S.cidade ? "on" : ""}" data-act="pickCity" data-v="">Todas as cidades</button>${cidades().map((c) => `<button class="opt ${c === S.cidade ? "on" : ""}" data-act="pickCity" data-v="${esc(c)}">${I.pin} ${esc(c)}</button>`).join("")}</div>
       ${!cidades().length ? `<p class="proto" style="margin:0 0 20px">As cidades aparecem conforme as notas chegam.</p>` : ""}</div>`;
   }
 }
@@ -612,7 +666,7 @@ async function render() {
 }
 function go(tab) { if (scanner) scanStop(true); S.tab = tab; closeProd(); closeSheet(); window.scrollTo(0, 0); render(); }
 let tt; function toast(t) { const e = document.getElementById("toast"); e.textContent = t; e.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("show"), 1900); }
-const resetF = () => (S.f = { bairros: [], cats: [], mks: [], dias: 0, sort: S.f.sort });
+const resetF = () => (S.f = { bairros: [], cats: [], mks: [], dias: 0, sort: S.f.sort, comp: S.f.comp });
 
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("[data-act]"); if (!el) return;
@@ -636,7 +690,7 @@ document.addEventListener("click", async (e) => {
     case "setSort": S.f.sort = v; closeSheet(); render(); break;
     case "setCity": S.cidade = v || null; ls.set("cidade", S.cidade); S.f.bairros = []; S.f.mks = []; renderSheet(); break;
     case "pickCity": S.cidade = v || null; ls.set("cidade", S.cidade); S.f.bairros = []; S.f.mks = []; closeSheet(); render(); break;
-    case "clearAll": resetF(); S.q = ""; if (S.sheet) renderSheet(); render(); break;
+    case "clearAll": resetF(); S.f.comp = false; S.q = ""; if (S.sheet) renderSheet(); render(); break;
     case "openProd": openProd(v); break;
     case "uniOpen": { const nomeAtual = document.querySelector("#over .prod-hero h1")?.textContent || v; S.uni = { de: v, deNome: nomeAtual, q: "", alvo: null }; openSheet("uni"); break; }
     case "uniPick": S.uni.alvo = { k: v, nome: el.dataset.n }; S.uni.nome = el.dataset.n; S.uni.erro = null; renderSheet(); break;
@@ -655,13 +709,25 @@ document.addEventListener("click", async (e) => {
       if (S.list[R.de]) { S.list[final] = (S.list[final] || 0) + S.list[R.de]; if (R.de !== final) delete S.list[R.de]; saveList(); }
       closeSheet(); toast("✓ Nome atualizado"); openProd(final); if (S.tab === "search") renderResults();
       break; }
-    case "verSug": S.verTodasSug = true; render(); break;
+    case "verSug": openSheet("sugs"); break;
+    case "tglComp": S.f.comp = !S.f.comp; render(); break;
+    case "mkMenu": S.editCnpj = v; openSheet("mkMenu"); break;
+    case "mergeOpen": S.merge = { de: S.editCnpj, para: null }; openSheet("merge"); break;
+    case "mergePick": S.merge.para = v; S.merge.erro = null; renderSheet(); break;
+    case "mergeOk": {
+      const M = S.merge; if (!M?.para) break;
+      M.loading = true; M.erro = null; renderSheet();
+      const { error } = await sb.rpc("unificar_mercados", { p_convite: ls.get("convite", ""), p_de: M.de, p_para: M.para });
+      M.loading = false;
+      if (error) { M.erro = /convite/i.test(error.message) ? "Falta o código de convite. Abra o app pelo link que você recebeu." : "Não consegui unificar agora. Tente de novo."; renderSheet(); break; }
+      S.f.mks = S.f.mks.filter((c) => c !== M.de);
+      closeSheet(); await loadMeta(); render(); toast("✓ Mercados unificados"); break; }
     case "sugSim": { const s = S.sugestoes.find((x) => x.id === +v); if (!s) break;
       S.uni = { de: s.a, deNome: s.a, q: "", alvo: { k: s.b, nome: s.b }, nome: s.nome || s.b, sugId: s.id }; openSheet("uni"); break; }
     case "sugNao": {
       const { error } = await sb.rpc("ignorar_sugestao", { p_convite: ls.get("convite", ""), p_id: +v });
       if (error) { toast("Falta o código de convite"); break; }
-      S.sugestoes = S.sugestoes.filter((x) => x.id !== +v); toast("Ok, não vamos sugerir de novo"); render(); if (S.prodOpen) openProd(S.prodOpen); break; }
+      S.sugestoes = S.sugestoes.filter((x) => x.id !== +v); toast("Ok, não vamos sugerir de novo"); if (S.sheet === "sugs") renderSheet(); render(); if (S.prodOpen) openProd(S.prodOpen); break; }
     case "editMk": S.editCnpj = v; S.editErro = null; openSheet("editMk"); break;
     case "saveMk": {
       const val = (id) => document.getElementById(id)?.value.trim() || "";
